@@ -8,6 +8,8 @@
 <script>
 // 화면 모드: ☀/🌙로 고른 게 있으면 그걸로, 없으면 시스템 설정 (깜빡임 없게 먼저 적용)
 try { const t = localStorage.getItem('site-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+// 인터넷 없이도 쓰게 페이지·음원 저장 (sw.js)
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
