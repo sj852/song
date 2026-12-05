@@ -1941,7 +1941,6 @@ function selectSong(id) {
   document.querySelectorAll('#songTabs button').forEach(b => {
     b.classList.toggle('on', b.dataset.id === song.id); b.setAttribute('aria-pressed', b.dataset.id === song.id);
   });
-  try { localStorage.setItem('practice-song', song.id); } catch {}
   if (hashSong() !== song.id) try { history.replaceState(null, '', '#' + encodeURIComponent(song.id)); } catch {}
   renderLyrics(); setLoop(false); setAB(null, null, -1);
   $('#lyricsBox').scrollTop = 0; if (mobile.matches) scrollTo(0, 0);
@@ -1963,8 +1962,7 @@ SONGS.forEach(s => {
 });
 addEventListener('hashchange', () => { const id = hashSong(); if (id !== song.id && SONGS.some(s => s.id === id)) selectSong(id); });
 
-let startSong = hashSong();
-if (!SONGS.some(s => s.id === startSong)) try { startSong = localStorage.getItem('practice-song'); } catch {}
+let startSong = hashSong(); // 주소에 #곡 이름이 없으면 첫 곡(그 얘기 들어봤니)부터
 selectSong(startSong);
 requestAnimationFrame(tick);
 
