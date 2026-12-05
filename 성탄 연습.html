@@ -1524,7 +1524,7 @@ function setChain(v) {
   try { localStorage.setItem('practice-chain-songs', v ? '1' : '0'); } catch {}
 }
 $('#chainBtn').onclick = () => setChain(!chain);
-try { setChain(localStorage.getItem('practice-chain-songs') === '1'); } catch { setChain(false); }
+try { setChain(localStorage.getItem('practice-chain-songs') !== '0'); } catch { setChain(true); } // 처음엔 켜짐, 끄면 그대로 기억
 audio.addEventListener('ended', () => {
   if (!chain || (loop && A != null && B != null)) return;
   const next = SONGS[SONGS.indexOf(song) + 1]; if (!next) return;
