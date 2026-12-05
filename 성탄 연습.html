@@ -282,6 +282,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
     .partHead { font-size: 11px; padding: 2px 9px; margin: 12px 0 4px 4px; }
     .gapNote { font-size: 13px; padding: 2px 8px; }
     #savePanel, .keysPanel { display: none; }
+    #cols:not(.edit) #partsPanel { display: none; } /* 파트는 위 버튼으로 충분 · 수정 모드에서만 (구간 추가용) */
 
     /* 아래 고정 플레이어 */
     #player { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
@@ -419,7 +420,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
     </section>
 
     <aside>
-      <section class="panel">
+      <section class="panel" id="partsPanel">
         <div class="phead"><h2>파트</h2><span class="muted">누르면 재생 · 반복은 구간 반복 켜기</span></div>
         <div id="parts"></div>
         <div class="addRow">
