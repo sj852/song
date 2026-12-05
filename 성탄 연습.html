@@ -1521,10 +1521,10 @@ try { setStop(localStorage.getItem('practice-stop-at-part-end') === '1'); } catc
 let chain = false;
 function setChain(v) {
   chain = v; $('#chainBtn').classList.toggle('on', v); $('#chainBtn').setAttribute('aria-pressed', v);
-  try { localStorage.setItem('practice-chain-songs', v ? '1' : '0'); } catch {}
+  try { localStorage.setItem('practice-chain-songs-v2', v ? '1' : '0'); } catch {}
 }
 $('#chainBtn').onclick = () => setChain(!chain);
-try { setChain(localStorage.getItem('practice-chain-songs') !== '0'); } catch { setChain(true); } // 처음엔 켜짐, 끄면 그대로 기억
+try { setChain(localStorage.getItem('practice-chain-songs-v2') !== '0'); } catch { setChain(true); } // 처음엔 켜짐, 끄면 그대로 기억 (예전 키는 열 때마다 '0'이 저장돼 있어서 새 키로)
 audio.addEventListener('ended', () => {
   if (!chain || (loop && A != null && B != null)) return;
   const next = SONGS[SONGS.indexOf(song) + 1]; if (!next) return;
