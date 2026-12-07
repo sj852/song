@@ -2,7 +2,7 @@
 // - 페이지(html): 인터넷 되면 새로 받아 쓰고(받은 걸 저장), 안 되면 저장해 둔 것
 // - 음원·아이콘: 저장해 둔 것을 바로 쓰고, 인터넷 되면 뒤에서 새 걸로 바꿔 둠
 // - 음원은 아이폰이 구간(Range)으로 달라고 해서 저장본에서 잘라서 줌
-const CACHE = 'song-offline-v1';
+const CACHE = 'song-offline-v2';
 const FILES = [
   './',
   'index.html',
@@ -10,6 +10,7 @@ const FILES = [
   '성탄 율동 동선.html',
   '성탄 공연 곡 _ 그 얘기 들어봤니.mp3',
   '성탄 공연 곡 _ 성탄의 별.mp3',
+  '성탄 공연 곡 _ 두 곡 이어서.mp3',
   'favicon.svg',
   'apple-touch-icon.png',
 ];
