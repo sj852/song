@@ -456,6 +456,37 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
     #overview { display: block !important; border: 0; box-shadow: none; padding: 0; }
     #ovGrid { grid-template-columns: repeat(2, 1fr); }
   }
+
+  /* 카메라에 동선 겹쳐 보기 (영상 위라서 화면 모드와 상관없이 늘 어둡게) */
+  body.camOn { overflow: hidden; }
+  #cam { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: #000; color: #fff; color-scheme: dark;
+         --soft: rgba(255,255,255,.13); --soft-2: rgba(255,255,255,.22); --text: #fff; --muted: #c9cede; --panel: #1b2233;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .camTop, .camBot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: #0c111d; }
+  .camTop b { font-size: 15px; white-space: nowrap; }
+  #camSel { flex: 0 1 260px; min-width: 0; max-width: 260px; }
+  #cam .round { font-size: 22px; font-weight: 700; }
+  #cam .tog.on, #cam .tog.on:hover { background: rgba(255,224,138,.2); color: #ffe08a; }
+  #camStage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+  #camBox { position: relative; width: 320px; height: 180px; }
+  #camVideo, #camCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #camVideo { object-fit: fill; background: #111; }
+  #camCanvas { touch-action: none; cursor: pointer; }
+  #cam.calib #camCanvas { cursor: crosshair; }
+  .camHud { position: absolute; left: 12px; top: 10px; right: 12px; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+  #cam.calib .camHud, #cam.calib #camLyric { display: none; }
+  #camScene { font-size: 20px; font-weight: 800; line-height: 1.3; }
+  #camTime { font-size: 13px; color: #dfe3ee; font-variant-numeric: tabular-nums; }
+  #camLyric { position: absolute; left: 0; right: 0; bottom: 12px; padding: 0 16px; text-align: center; font-size: 22px; font-weight: 700; line-height: 1.3;
+              word-break: keep-all; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+  .camCalib { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px);
+              display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 10px 14px; border-radius: 14px;
+              background: rgba(12,17,29,.92); box-shadow: 0 4px 18px rgba(0,0,0,.5); font-size: 14px; line-height: 1.45; }
+  .camCalib b { color: #ffe08a; }
+  .camCalib small { color: var(--muted); }
+  .camCalib .btns { display: flex; gap: 6px; }
+  #camMsg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 16px; line-height: 1.6; background: rgba(0,0,0,.7); }
+  @media (max-width: 600px) { #camScene { font-size: 16px; } #camLyric { font-size: 17px; } .camTop b { display: none; } }
 </style>
 </head>
 <body>
@@ -526,6 +557,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
           <button id="sideBtn" class="tog" title="대형 편집·인원·설정 패널 보이기/숨기기 (E, 숨기면 무대가 넓어져요)">✎<span class="lg" id="sideLbl"> 편집 숨기기</span></button>
           <button id="moreBtn" class="tog" title="여러 명 고르기 · 편집 · 보는 방향" aria-label="도구 더 보기">⋯</button>
           <button id="fullBtn" class="tog" title="무대만 화면 가득 크게 보기">⛶<span class="lg"> 크게</span></button>
+          <button id="camBtn" class="tog" title="아이폰·노트북 카메라 화면 위에 지금 대형의 자리를 겹쳐 보기">📷<span class="lg"> 카메라</span></button>
           <div class="seg" id="viewSeg" role="group" aria-label="보는 방향">
             <button data-mirror="0" title="객석에서 무대를 보는 방향">객석에서</button><button data-mirror="1" title="무대 위에서 객석을 보는 방향 (앞뒤·좌우 반대)">무대에서</button>
           </div>
@@ -749,6 +781,37 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
         <button id="loopBtn" class="round" title="지금 대형 반복" aria-label="지금 대형 반복" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg></button>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="cam" hidden="">
+  <div class="camTop">
+    <b>📷 카메라에 동선 겹쳐 보기</b>
+    <select id="camSel" aria-label="카메라 고르기"></select>
+    <span class="grow"></span>
+    <button id="camClose" class="tog">✕ 닫기</button>
+  </div>
+  <div id="camStage">
+    <div id="camBox">
+      <video id="camVideo" playsinline="" muted="" autoplay=""></video>
+      <canvas id="camCanvas"></canvas>
+      <div class="camHud"><div id="camScene"></div><div id="camTime"></div></div>
+      <div id="camLyric"></div>
+    </div>
+    <div class="camCalib" id="camCalib" hidden="">
+      <span id="camHint"></span>
+      <span class="btns"><button id="camRedo" class="small">다시 찍기</button><button id="camCancel" class="small">취소</button><button id="camDone" class="small primary">완료</button></span>
+    </div>
+    <div id="camMsg" hidden=""></div>
+  </div>
+  <div class="camBot">
+    <button id="camPrev" class="round" aria-label="이전 대형">‹</button>
+    <button id="camPlay" class="round fsPlay" aria-label="재생">▶</button>
+    <button id="camNext" class="round" aria-label="다음 대형">›</button>
+    <span class="grow"></span>
+    <button id="camNames" class="tog" title="고리 아래에 이름 보이기">이름</button>
+    <button id="camNextBtn" class="tog" title="다음 대형에서 설 자리를 노란 점선으로 보기">↗ 다음 자리</button>
+    <button id="camAdj" class="tog" title="영상 속 무대 바닥 네 모서리를 다시 맞추기">📐 무대 맞추기</button>
   </div>
 </div>
 
@@ -2295,6 +2358,7 @@ function tick(now) {
   const p = (t / dur() * 100) + '%'; $('#barFill').style.width = p; $('#barHead').style.left = p;
   if (full) $('#fsSeekFill').style.width = p;
   updateLyric(t);
+  if (cam.on) camDraw(t);
   requestAnimationFrame(tick);
 }
 
@@ -2357,6 +2421,231 @@ document.addEventListener('keydown', e => {
   else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'KeyE') toggleSide();
 });
+
+// ===== 카메라에 동선 겹쳐 보기 =====
+// 맥북(아이폰 연속성 카메라)이나 이 기기 카메라 화면 위에, 지금 보이는 대형 자리를 바닥에 고리로 그려요.
+// 무대 바닥 네 모서리를 한 번 찍어 두면(무대 맞추기), 무대 좌표(m)를 영상 위 위치로 바꿔요(호모그래피).
+// 자리는 무대 그림과 같은 값(shown)을 써서, 재생하면 음악에 맞춰 같이 움직여요.
+const CAM_KEY = 'dance-cam-v1';
+const CAM_CORNER = ['무대 뒤 왼쪽', '무대 뒤 오른쪽', '객석 쪽 오른쪽', '객석 쪽 왼쪽'];
+const cam = { on: false, stream: null, pts: null, prev: null, calib: false, drag: -1, names: true, next: false, dev: '', H: null, hud: {} };
+try {
+  const d = JSON.parse(localStorage.getItem(CAM_KEY)) || {};
+  if (Array.isArray(d.pts) && d.pts.length === 4) cam.pts = d.pts;
+  cam.names = d.names !== false; cam.next = !!d.next; cam.dev = d.dev || '';
+} catch {}
+const saveCam = () => { try { localStorage.setItem(CAM_KEY, JSON.stringify({ pts: cam.pts, names: cam.names, next: cam.next, dev: cam.dev })); } catch {} };
+const camV = $('#camVideo'), camC = $('#camCanvas'), cc = camC.getContext('2d');
+
+// 네 점 짝(무대 m → 영상 0~1)으로 3×3 변환 구하기 (h33 = 1, 8원 연립방정식)
+function camHomography(src, dst) {
+  const A = [];
+  for (let i = 0; i < 4; i++) {
+    const [X, Y] = src[i], [u, v] = dst[i];
+    A.push([X, Y, 1, 0, 0, 0, -u * X, -u * Y, u], [0, 0, 0, X, Y, 1, -v * X, -v * Y, v]);
+  }
+  for (let c = 0; c < 8; c++) {
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (Math.abs(A[p][c]) < 1e-12) return null; // 세 점이 한 줄 등 → 못 풂
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k]; }
+  }
+  return [...A.map((row, i) => row[8] / row[i]), 1];
+}
+// 무대 좌표(m) → 캔버스 픽셀. 카메라 뒤쪽(지평선 너머)이면 null
+function camProj([x, y]) {
+  const h = cam.H; if (!h) return null;
+  const w = h[6] * x + h[7] * y + 1; if (w <= 1e-6) return null;
+  return [(h[0] * x + h[1] * y + h[2]) / w * camC.width, (h[3] * x + h[4] * y + h[5]) / w * camC.height];
+}
+const camMsg = text => { $('#camMsg').textContent = text; $('#camMsg').hidden = !text; };
+
+// 영상 비율대로 가운데 꽉 차게 (캔버스는 영상과 같은 크기 · 레티나 해상도)
+function camLayout() {
+  const vw = camV.videoWidth || 16, vh = camV.videoHeight || 9, a = $('#camStage').getBoundingClientRect();
+  const s = Math.min(a.width / vw, a.height / vh), w = Math.max(1, Math.floor(vw * s)), h = Math.max(1, Math.floor(vh * s));
+  $('#camBox').style.width = w + 'px'; $('#camBox').style.height = h + 'px';
+  const dpr = devicePixelRatio || 1; camC.width = Math.round(w * dpr); camC.height = Math.round(h * dpr);
+}
+camV.addEventListener('loadedmetadata', camLayout);
+camV.addEventListener('resize', camLayout);
+if ('ResizeObserver' in window) new ResizeObserver(() => { if (cam.on) camLayout(); }).observe($('#camStage'));
+else addEventListener('resize', () => { if (cam.on) camLayout(); });
+
+// ----- 카메라 켜기·끄기 -----
+function camStop() { if (cam.stream) cam.stream.getTracks().forEach(tr => tr.stop()); cam.stream = null; camV.srcObject = null; }
+async function camStart(id, auto) {
+  camStop();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    return camMsg('이 주소로 연 페이지에서는 카메라를 쓸 수 없어요.\nhttps 인터넷 주소로 열거나, 크롬에서 열어 주세요.');
+  const want = id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } }; // 휴대폰은 뒤 카메라
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({ video: { ...want, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  } catch (e) {
+    if (id) return camStart('', false); // 기억해 둔 카메라가 없어졌으면 기본 카메라로
+    return camMsg(e && e.name === 'NotAllowedError'
+      ? '카메라 권한이 꺼져 있어요.\n주소창의 카메라(자물쇠) 아이콘에서 허용한 뒤 다시 열어 주세요.\n맥은 시스템 설정 › 개인정보 보호 및 보안 › 카메라에서 브라우저를 켜 주세요.'
+      : '카메라를 찾지 못했어요. 아이폰이 잠긴 상태로 맥 가까이에 세워져 있는지 확인해 주세요.');
+  }
+  if (!cam.on) return camStop(); // 기다리는 사이 닫았으면
+  camMsg(''); camV.srcObject = cam.stream; camV.play().catch(() => {});
+  const cur = cam.stream.getVideoTracks()[0].getSettings().deviceId || '';
+  const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+  // 처음이면 아이폰(연속성 카메라)을 먼저 골라 줌
+  const phone = list.find(d => /iphone/i.test(d.label));
+  if (auto && !id && phone && phone.deviceId !== cur) return camStart(phone.deviceId, false);
+  const box = $('#camSel'); box.innerHTML = '';
+  list.forEach((d, n) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || `카메라 ${n + 1}`; o.selected = d.deviceId === cur; box.appendChild(o); });
+  cam.dev = cur; saveCam();
+}
+$('#camSel').onchange = () => { cam.dev = $('#camSel').value; saveCam(); camStart(cam.dev, false); };
+
+function camOpen() {
+  cam.on = true; $('#cam').hidden = false; document.body.classList.add('camOn');
+  if (full) setFull(false);
+  setSwitch('#camNames', cam.names); setSwitch('#camNextBtn', cam.next);
+  camLayout(); camStart(cam.dev, !cam.dev);
+  if (!cam.pts) camCalib(true);
+  keepAwake(true);
+}
+function camClose() {
+  if (cam.calib) camCalibCancel();
+  cam.on = false; $('#cam').hidden = true; document.body.classList.remove('camOn');
+  camStop(); keepAwake(!audio.paused);
+}
+$('#camBtn').onclick = camOpen;
+$('#camClose').onclick = camClose;
+
+// ----- 무대 맞추기: 바닥 네 모서리 찍기 · 끌어서 고치기 -----
+function camCalib(on) {
+  cam.calib = on; cam.drag = -1;
+  if (on) { cam.prev = cam.pts; cam.pts = cam.pts ? cam.pts.map(p => p.slice()) : []; }
+  $('#cam').classList.toggle('calib', on); $('#camCalib').hidden = !on; setSwitch('#camAdj', on);
+  camHint();
+}
+function camHint() {
+  const n = cam.pts ? cam.pts.length : 0;
+  $('#camHint').innerHTML = n < 4
+    ? `영상 속 무대 바닥 모서리를 누르세요 → <b>${n + 1}. ${CAM_CORNER[n]}</b><br><small>왼쪽·오른쪽은 객석에서 무대를 볼 때 기준 · 무대 크기 ${common.W}×${common.H}m</small>`
+    : '점을 끌어서 바닥 모서리에 딱 맞추고 <b>완료</b>를 누르세요';
+  $('#camDone').disabled = n < 4;
+}
+function camCalibCancel() { cam.pts = cam.prev; camCalib(false); }
+$('#camAdj').onclick = () => cam.calib ? camCalibCancel() : camCalib(true);
+$('#camRedo').onclick = () => { cam.pts = []; camHint(); };
+$('#camCancel').onclick = camCalibCancel;
+$('#camDone').onclick = () => { if (cam.pts.length === 4) { saveCam(); camCalib(false); } };
+
+const camPt = ev => { const r = camC.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height]; };
+camC.addEventListener('pointerdown', ev => {
+  if (!cam.calib) { if (ev.button === 0) togglePlay(); return; } // 평소엔 화면을 누르면 재생 · 멈춤
+  const p = camPt(ev), r = camC.getBoundingClientRect();
+  let hit = -1, best = ev.pointerType === 'touch' ? 36 : 24; // 이만큼(px) 가까우면 그 점을 잡음
+  cam.pts.forEach((q, i) => { const d = Math.hypot((q[0] - p[0]) * r.width, (q[1] - p[1]) * r.height); if (d < best) { best = d; hit = i; } });
+  if (hit < 0 && cam.pts.length < 4) { cam.pts.push(p); hit = cam.pts.length - 1; camHint(); }
+  if (hit >= 0) { cam.drag = hit; camC.setPointerCapture(ev.pointerId); }
+});
+camC.addEventListener('pointermove', ev => {
+  if (cam.drag < 0) return;
+  const p = camPt(ev); cam.pts[cam.drag] = [Math.min(Math.max(p[0], 0), 1), Math.min(Math.max(p[1], 0), 1)];
+});
+camC.addEventListener('pointerup', () => { cam.drag = -1; });
+camC.addEventListener('pointercancel', () => { cam.drag = -1; });
+
+// ----- 아래 단추 -----
+$('#camPlay').onclick = togglePlay;
+$('#camPrev').onclick = () => selectScene(sel - 1, true);
+$('#camNext').onclick = () => selectScene(sel + 1, true);
+$('#camNames').onclick = () => { cam.names = !cam.names; setSwitch('#camNames', cam.names); saveCam(); };
+$('#camNextBtn').onclick = () => { cam.next = !cam.next; setSwitch('#camNextBtn', cam.next); saveCam(); };
+// Esc: 맞추는 중이면 취소, 아니면 카메라 닫기 (무대 화면의 Esc 동작보다 먼저)
+document.addEventListener('keydown', e => {
+  if (!cam.on || e.key !== 'Escape') return;
+  e.stopImmediatePropagation(); cam.calib ? camCalibCancel() : camClose();
+}, true);
+
+// ----- 그리기 (메인 루프에서 매 프레임) -----
+function camPoly(pts, close) { cc.beginPath(); pts.forEach((p, i) => i ? cc.lineTo(p[0], p[1]) : cc.moveTo(p[0], p[1])); if (close) cc.closePath(); }
+function camLine(a, b, color, lw, dash) {
+  const p = camProj(a), q = camProj(b); if (!p || !q) return;
+  cc.setLineDash(dash || []); cc.strokeStyle = color; cc.lineWidth = lw; camPoly([p, q]); cc.stroke();
+}
+// 바닥 위 원(반지름 r m)을 원근에 맞게 (영상에서는 납작한 타원)
+function camRing(c, r, fill, color, lw, dash) {
+  const pts = [];
+  for (let n = 0; n < 32; n++) { const a = n / 32 * TAU, p = camProj([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); if (!p) return; pts.push(p); }
+  cc.setLineDash(dash || []); camPoly(pts, true);
+  if (fill) { cc.fillStyle = fill; cc.fill(); }
+  if (color) { cc.lineWidth = lw + 3 * (devicePixelRatio || 1); cc.strokeStyle = 'rgba(0,0,0,.5)'; cc.stroke(); cc.lineWidth = lw; cc.strokeStyle = color; cc.stroke(); }
+}
+function camLabel(text, x, y, size, color) {
+  cc.font = `700 ${size}px "Pretendard Variable", Pretendard, system-ui, sans-serif`;
+  cc.textAlign = 'center'; cc.textBaseline = 'middle'; cc.setLineDash([]);
+  const w = cc.measureText(text).width + size * 0.7, h = size * 1.4;
+  x = Math.min(Math.max(x, w / 2 + 2), camC.width - w / 2 - 2); y = Math.min(Math.max(y, h / 2 + 2), camC.height - h / 2 - 2); // 화면 밖으로 잘리지 않게
+  cc.fillStyle = 'rgba(12,17,29,.75)'; cc.beginPath();
+  if (cc.roundRect) cc.roundRect(x - w / 2, y - h / 2, w, h, h / 2); else cc.rect(x - w / 2, y - h / 2, w, h);
+  cc.fill(); cc.fillStyle = color; cc.fillText(text, x, y + size * 0.04);
+}
+const camText = (id, v) => { if (cam.hud[id] !== v) { cam.hud[id] = v; $('#' + id).textContent = v; } };
+
+function camDraw(t) {
+  const dpr = devicePixelRatio || 1, W = common.W, Hs = common.H;
+  cc.clearRect(0, 0, camC.width, camC.height);
+  cam.H = cam.pts && cam.pts.length === 4 ? camHomography([[0, 0], [W, 0], [W, Hs], [0, Hs]], cam.pts) : null;
+
+  // 무대 선: 앞선(객석 쪽)은 노란 점선, 나머지는 흰 점선 · 맞추는 중엔 1m 격자도
+  if (cam.H) {
+    if (cam.calib) {
+      for (let x = 1; x < W; x++) camLine([x, 0], [x, Hs], 'rgba(255,255,255,.28)', 1 * dpr);
+      for (let y = 1; y < Hs; y++) camLine([0, y], [W, y], 'rgba(255,255,255,.28)', 1 * dpr);
+    }
+    camLine([W / 2, 0], [W / 2, Hs], 'rgba(255,255,255,.4)', 1.5 * dpr, [4 * dpr, 6 * dpr]);
+    camLine([0, 0], [W, 0], 'rgba(255,255,255,.85)', 2 * dpr, [8 * dpr, 6 * dpr]);
+    camLine([0, 0], [0, Hs], 'rgba(255,255,255,.85)', 2 * dpr, [8 * dpr, 6 * dpr]);
+    camLine([W, 0], [W, Hs], 'rgba(255,255,255,.85)', 2 * dpr, [8 * dpr, 6 * dpr]);
+    camLine([0, Hs], [W, Hs], '#ffe08a', 3 * dpr, [10 * dpr, 6 * dpr]);
+  }
+
+  if (cam.calib) { // 찍은 점과 번호
+    const ps = cam.pts.map(p => [p[0] * camC.width, p[1] * camC.height]);
+    if (ps.length > 1 && ps.length < 4) { cc.setLineDash([]); cc.strokeStyle = '#ffe08a'; cc.lineWidth = 2 * dpr; camPoly(ps, false); cc.stroke(); }
+    ps.forEach((p, i) => {
+      cc.setLineDash([]); cc.beginPath(); cc.arc(p[0], p[1], 9 * dpr, 0, TAU);
+      cc.fillStyle = i === cam.drag ? '#ffe08a' : 'rgba(185,49,42,.9)'; cc.fill(); cc.lineWidth = 2 * dpr; cc.strokeStyle = '#fff'; cc.stroke();
+      camLabel(`${i + 1} ${CAM_CORNER[i]}`, p[0], p[1] - 24 * dpr, 13 * dpr, '#fff');
+    });
+  } else if (cam.H && shown) { // 아이들 자리
+    const nx = sd.scenes[sel + 1];
+    common.members.forEach((m, i) => {
+      const p = shown[i]; if (!p) return;
+      const me = !!focus && m.id === focus, dim = !!focus && !me;
+      cc.globalAlpha = dim ? 0.4 : 1;
+      if (cam.next && nx) { // 다음 대형에서 설 자리
+        const q = P(sel + 1, m, i);
+        if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.3) {
+          camLine(p, q, 'rgba(255,224,138,.9)', 2 * dpr, [6 * dpr, 6 * dpr]);
+          camRing(q, R * 0.8, null, 'rgba(255,224,138,.95)', 2 * dpr, [4 * dpr, 4 * dpr]);
+        }
+      }
+      camRing(p, R, me ? 'rgba(236,189,85,.45)' : 'rgba(185,49,42,.38)', me ? '#ffe08a' : '#fff', (me ? 4 : 2.5) * dpr);
+      if (cam.names) { // 이름은 고리 앞쪽(카메라 쪽)에: 서 있는 아이 몸에 가리지 않게
+        const c = camProj(p), f = camProj([p[0], p[1] + R]), e = camProj([p[0] + R, p[1]]);
+        if (c && f && e) {
+          const size = Math.min(Math.max(Math.hypot(e[0] - c[0], e[1] - c[1]) * 0.75, 11 * dpr), 22 * dpr);
+          camLabel(view.names && m.name ? m.name : String(i + 1), c[0], f[1] + size * 0.9, size, me ? '#ffe08a' : '#fff');
+        }
+      }
+    });
+    cc.globalAlpha = 1;
+  }
+
+  const s = sd.scenes[sel];
+  camText('camScene', cam.H || cam.calib ? (s ? `${sel + 1}/${sd.scenes.length}  ${s.name}` : '') : '📐 무대 맞추기를 눌러 바닥 모서리를 찍어 주세요');
+  camText('camTime', fmt(t) + ' / ' + fmt(dur()));
+  camText('camLyric', $('#lyNow').textContent === '♪' ? '' : $('#lyNow').textContent);
+  camText('camPlay', audio.paused ? '▶' : '❚❚');
+}
 
 // ===== 저장 · 공유 =====
 function allData() {
